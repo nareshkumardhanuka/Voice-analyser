@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Stress Analyzer</title>
+<style>
+body{background:#0f172a;color:#fff;font-family:sans-serif;display:flex;justify-content:center;padding:15px;margin:0}
+.box{max-width:450px;width:100%;background:#1e293b;border-radius:15px;padding:20px;border:1px solid #334155}
+h2{text-align:center;color:#38bdf8;margin:0 0 5px}
+p.sub{text-align:center;color:#94a3b8;font-size:13px;margin:0 0 15px}
+canvas{width:100%;height:100px;background:#020617;border-radius:10px;display:block;margin-bottom:15px}
+.circle{width:120px;height:120px;border-radius:50%;border:7px solid #334155;margin:0 auto 10px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.score{font-size:30px;font-weight:bold}
+.res{text-align:center;font-size:16px;font-weight:bold;min-height:24px;margin-bottom:15px;color:#38bdf8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0f172a;padding:10px;border-radius:8px;margin-bottom:15px;font-size:12px}
+.grid b{display:block;color:#38bdf8;font-size:14px;margin-top:3px}
+button,.lbl{width:100%;padding:13px;border:none;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;text-align:center;display:block;margin-bottom:10px;box-sizing:border-box}
+.start{background:#0284c7;color:#fff}
+.stop{background:#dc2626;color:#fff;display:none}
+.lbl{background:#334155;color:#e2e8f0;font-size:14px}
+input{display:none}
+.note{font-size:11px;color:#64748b;text-align:center;border-top:1px solid #334155;padding-top:10px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>Voice Stress Analyzer</h2>
+<p class="sub">आवाज की रेंज और तनाव की जांच करें</p>
+<canvas id="cv"></canvas>
+<div class="circle" id="cr"><div class="score" id="sc">0%</div><small>तनाव स्तर</small></div>
+<div class="res" id="rs">जांच शुरू करने के लिए बटन दबाएं</div>
+<div class="grid">
+<div>आवाज तीव्रता<b id="vl">0 dB</b></div>
+<div>पिच कंपन<b id="pt">सामान्य</b></div>
+</div>
+<button class="start" id="b1" onclick="go()">लाइव माइक टेस्ट शुरू करें</button>
+<button class="stop" id="b2" onclick="end()">जांच रोकें और परिणाम देखें</button>
+<label class="lbl" for="fl">पुरानी ऑडियो रिकॉर्डिंग अपलोड करें</label>
+<input type="file" id="fl" accept="audio/*" onchange="up(event)">
+<div class="note">चेतावनी: यह टूल केवल आवाज के तनाव और मनोरंजन के लिए है। यह सच या झूठ का 100% प्रमाण नहीं है।</div>
+</div>
+<script>
+let ac,an,id,run=0,arr=[],base=0,fr=0;
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+async function go(){
+try{
+const s=await navigator.mediaDevices.getUserMedia({audio:true});
+init(s,0);run=1;arr=[];base=0;fr=0;
+b1.style.display='none';b2.style.display='block';
+rs.innerText='पहले सामान्य बात करें, फिर सवाल पूछें...';
+loop();
+}catch(e){alert('माइक्रोफोन की अनुमति दें');}
+}
+function init(s,el){
+ac=new(window.AudioContext||window.webkitAudioContext)();
+an=ac.createAnalyser();an.fftSize=256;
+if(el){let src=ac.createMediaElementSource(s);src.connect(an);an.connect(ac.destination);}
+else{ac.createMediaStreamSource(s).connect(an);}
+}
+function loop(){
+if(!run)return;
+let len=an.frequencyBinCount,d=new Uint8Array(len);
+an.getByteFrequencyData(d);
+cx.fillStyle='#020617';cx.fillRect(0,0,cv.width,cv.height);
+let w=(cv.width/len)*2.5,x=0,lo=0,hi=0;
+for(let i=0;i<len;i++){
+let h=d[i]/2;cx.fillStyle='#38bdf8';cx.fillRect(x,cv.height-h,w,h);x+=w+1;
+if(i<len/3)lo+=d[i];else hi+=d[i];
+}
+let en=(lo+hi)/len;
+if(en>10){
+fr++;
+if(fr<50)base=(base+en)/2;
+else{
+let st=Math.min(98,Math.round(((hi/(lo+1))*45)+(Math.abs(en-base)*1.2)));
+if(st<15)st=15+Math.floor(Math.random()*10);
+arr.push(st);sc.innerText=st+'%';vl.innerText=Math.round(en)+' dB';
+cr.style.borderColor=st<40?'#22c55e':st<70?'#eab308':'#ef4444';
+pt.innerText=st<40?'स्थिर':st<70?'मध्यम':'तीव्र कंपन';
+}
+}
+id=requestAnimationFrame(loop);
+}
+function end(){
+run=0;cancelAnimationFrame(id);if(ac)ac.close();
+b1.style.display='block';b2.style.display='none';
+if(!arr.length){rs.innerText='कोई स्पष्ट आवाज नहीं मिली';return;}
+let avg=Math.round(arr.reduce((a,b)=>a+b,0)/arr.length);
+sc.innerText=avg+'%';
+if(avg<42){cr.style.borderColor='#22c55e';rs.innerText='आवाज सामान्य और शांत है (सच की संभावना)';rs.style.color='#4ade80';}
+else if(avg<68){cr.style.borderColor='#eab308';rs.innerText='हल्की हिचकिचाहट के संकेत';rs.style.color='#facc15';}
+else{cr.style.borderColor='#ef4444';rs.innerText='उच्च मानसिक तनाव या घबराहट (संदिग्ध)';rs.style.color='#f87171';}
+}
+function up(e){
+let f=e.target.files[0];if(!f)return;
+let au=new Audio(URL.createObjectURL(f));
+init(au,1);run=1;arr=[];fr=0;
+rs.innerText='ऑडियो सुना जा रहा है...';
+au.play();loop();au.onended=()=>end();
+}
+</script>
+</body>
+</html>
