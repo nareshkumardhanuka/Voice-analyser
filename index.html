@@ -12,14 +12,16 @@ h2{color:#38bdf8;margin:0;font-size:18px;line-height:1.2}
 .mic-toggle{padding:6px 10px;border-radius:20px;font-size:11px;font-weight:bold;border:none;cursor:pointer;background:#334155;color:#cbd5e1;white-space:nowrap}
 .mic-on{background:#dc2626;color:#fff;animation:pulse 1.5s infinite}
 @keyframes pulse{0%{opacity:1}50%{opacity:0.7}100%{opacity:1}}
-p.sub{color:#94a3b8;font-size:12px;margin:0 0 14px}
-canvas{width:100%;height:85px;background:#020617;border-radius:10px;display:block;margin-bottom:14px}
-.circle{width:110px;height:110px;border-radius:50%;border:7px solid #334155;margin:0 auto 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;transition:0.3s}
-.score{font-size:26px;font-weight:bold}
-.res{text-align:center;font-size:14px;font-weight:bold;min-height:22px;margin-bottom:14px;color:#38bdf8}
-.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#0f172a;padding:10px;border-radius:8px;margin-bottom:14px;font-size:11px;text-align:center}
+p.sub{color:#94a3b8;font-size:12px;margin:0 0 12px}
+.q-card{background:#0f172a;border-left:4px solid #38bdf8;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12px;line-height:1.5;color:#e2e8f0}
+.q-card b{color:#38bdf8;display:block;margin-bottom:2px;font-size:11px;text-transform:uppercase}
+canvas{width:100%;height:75px;background:#020617;border-radius:10px;display:block;margin-bottom:12px}
+.circle{width:105px;height:105px;border-radius:50%;border:7px solid #334155;margin:0 auto 8px;display:flex;flex-direction:column;justify-content:center;align-items:center;transition:0.3s}
+.score{font-size:25px;font-weight:bold}
+.res{text-align:center;font-size:13px;font-weight:bold;min-height:20px;margin-bottom:12px;color:#38bdf8}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#0f172a;padding:10px;border-radius:8px;margin-bottom:12px;font-size:11px;text-align:center}
 .grid b{display:block;color:#38bdf8;font-size:13px;margin-top:3px}
-button.act,.lbl,.neshu-btn{width:100%;padding:13px;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;text-align:center;display:block;margin-bottom:10px;box-sizing:border-box;text-decoration:none}
+button.act,.lbl,.neshu-btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;text-align:center;display:block;margin-bottom:9px;box-sizing:border-box;text-decoration:none}
 .base-btn{background:#0284c7;color:#fff}
 .test-btn{background:#16a34a;color:#fff}
 .stop-btn{background:#dc2626;color:#fff}
@@ -37,16 +39,24 @@ input{display:none}
 <button class="mic-toggle" id="micSwitch" onclick="toggleMic()">🎙️ माइक: OFF</button>
 </div>
 <p class="sub">बेसलाइन कैलिब्रेशन और वॉयस कंपन जांच</p>
-<canvas id="cv" width="400" height="85"></canvas>
+
+<div class="q-card" id="qBox">
+<b>📋 गाइडेड सवाल (स्टेप 1):</b>
+सामने वाले को सहज करने के लिए 2 आसान सच सवाल पूछें:<br>
+1. "आपका पूरा नाम क्या है?"<br>
+2. "आज कौन सा दिन है?"
+</div>
+
+<canvas id="cv" width="400" height="75"></canvas>
 <div class="circle" id="cr"><div class="score" id="sc">0%</div><small>तनाव बदलाव</small></div>
-<div class="res" id="rs">स्टेप 1: पहले सामान्य आवाज रिकॉर्ड करें</div>
+<div class="res" id="rs">नीचे नीला बटन दबाकर सामान्य आवाज सेट करें</div>
 <div class="grid">
 <div>बेसलाइन<b id="bsVal">सेट नहीं</b></div>
 <div>कंपन (Jitter)<b id="jtVal">0%</b></div>
 <div>ठहराव (Pause)<b id="pzVal">0 बार</b></div>
 </div>
 <button class="act base-btn" id="bBase" onclick="startMode('base')">1️⃣ सामान्य आवाज सेट करें (4 सेकंड)</button>
-<button class="act test-btn hide" id="bTest" onclick="startMode('test')">2️⃣ अब असली सवाल पूछें (Test)</button>
+<button class="act test-btn hide" id="bTest" onclick="startMode('test')">2️⃣ अब मुख्य सवाल पूछें (Test)</button>
 <button class="act stop-btn hide" id="bStop" onclick="stopMode()">⏹️ जवाब पूरा हुआ — परिणाम देखें</button>
 <label class="lbl" for="fl">📁 पुरानी ऑडियो रिकॉर्डिंग जांचें</label>
 <input type="file" id="fl" accept="audio/*" onchange="up(event)">
@@ -58,7 +68,7 @@ input{display:none}
 let ac,an,id,micStream=null,mode='',run=0,basePitch=0,baseSamples=[],testScores=[],lastPitch=0,jitterSum=0,pauses=0,silentFrames=0,speaking=0,baseTimer=null,autoFileBase=0;
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),micSwitch=document.getElementById('micSwitch');
 const bBase=document.getElementById('bBase'),bTest=document.getElementById('bTest'),bStop=document.getElementById('bStop');
-const rs=document.getElementById('rs'),sc=document.getElementById('sc'),cr=document.getElementById('cr');
+const rs=document.getElementById('rs'),sc=document.getElementById('sc'),cr=document.getElementById('cr'),qBox=document.getElementById('qBox');
 const bsVal=document.getElementById('bsVal'),jtVal=document.getElementById('jtVal'),pzVal=document.getElementById('pzVal');
 
 function releaseMic(){
@@ -95,15 +105,19 @@ bBase.classList.add('hide');bTest.classList.add('hide');bStop.classList.add('hid
 if(m==='base'){
 baseSamples=[];
 let sec=4;
-rs.innerText='सामान्य बात करें ("मेरा नाम ... है") — '+sec+' सेकंड';
+qBox.style.borderLeftColor='#38bdf8';
+qBox.innerHTML='<b>🎙️ अभी पूछें (सामान्य सवाल):</b>"आपका पूरा नाम क्या है और आज कौन सा दिन है?"';
+rs.innerText='सामान्य जवाब सुन रहा है... ('+sec+' सेकंड)';
 rs.style.color='#38bdf8';
 baseTimer=setInterval(()=>{
 sec--;
-if(sec>0){rs.innerText='सामान्य बात करें ("मेरा नाम ... है") — '+sec+' सेकंड';}
+if(sec>0){rs.innerText='सामान्य जवाब सुन रहा है... ('+sec+' सेकंड)';}
 else{clearInterval(baseTimer);if(run&&mode==='base')finishBase();}
 },1000);
 }else{
 testScores=[];bStop.classList.remove('hide');
+qBox.style.borderLeftColor='#ef4444';
+qBox.innerHTML='<b>🎯 मुख्य जांच चालू है:</b>अब अपना असली सवाल पूछें। जवाब खत्म होते ही नीचे लाल बटन दबाएं।';
 rs.innerText='सवाल पूछें और जवाब सुनें...';rs.style.color='#4ade80';
 }
 loop();
@@ -164,10 +178,12 @@ rs.innerText='आवाज साफ नहीं आई, थोड़ा पा
 }
 basePitch=baseSamples.reduce((a,b)=>a+b,0)/baseSamples.length;
 bsVal.innerText='सेट ('+Math.round(basePitch)+')';
-rs.innerText='✅ सामान्य आवाज सेट! अब 2️⃣ बटन दबाकर सवाल पूछें';
+qBox.style.borderLeftColor='#22c55e';
+qBox.innerHTML='<b>✅ स्टेप 2 के लिए तैयार:</b>सामान्य आवाज रिकॉर्ड हो गई है। अब हरा बटन दबाएं और अपना मुख्य सवाल पूछें।';
+rs.innerText='बेसलाइन सेट! अब 2️⃣ बटन दबाकर मुख्य सवाल पूछें';
 rs.style.color='#4ade80';
 bTest.classList.remove('hide');bBase.classList.remove('hide');
-bBase.innerText='🔄 बेसलाइन दोबारा सेट करें';
+bBase.innerText='🔄 नए व्यक्ति के लिए बेसलाइन सेट करें';
 }
 
 function stopMode(){
@@ -176,6 +192,8 @@ bStop.classList.add('hide');bTest.classList.remove('hide');bBase.classList.remov
 if(!testScores.length){rs.innerText='कोई जवाब रिकॉर्ड नहीं हुआ';return;}
 let avg=Math.round(testScores.reduce((a,b)=>a+b,0)/testScores.length);
 sc.innerText=avg+'%';
+qBox.style.borderLeftColor='#38bdf8';
+qBox.innerHTML='<b>💡 अगली जांच के लिए सुझाव:</b>इसी व्यक्ति से दूसरा सवाल पूछने के लिए 2️⃣ दबाएं, या किसी नए व्यक्ति की जांच के लिए पहले बेसलाइन सेट करें।';
 if(avg<42){cr.style.borderColor='#22c55e';rs.innerText='✅ सामान्य और स्थिर आवाज (सच की संभावना)';rs.style.color='#4ade80';}
 else if(avg<68){cr.style.borderColor='#eab308';rs.innerText='⚠️ आवाज में हल्का बदलाव और ठहराव (संदिग्ध)';rs.style.color='#facc15';}
 else{cr.style.borderColor='#ef4444';rs.innerText='🚨 तीव्र कंपन और तनाव (झूठ या घबराहट के संकेत)';rs.style.color='#f87171';}
@@ -189,6 +207,7 @@ initAudio(au,1);mode='test';
 autoFileBase=1;baseSamples=[];basePitch=0;
 run=1;testScores=[];pauses=0;jitterSum=0;speaking=0;silentFrames=0;
 bStop.classList.remove('hide');bBase.classList.add('hide');bTest.classList.add('hide');
+qBox.innerHTML='<b>📁 ऑडियो फाइल जांच:</b>शुरुआती आवाज से बेसलाइन बनाकर आगे के हिस्से में तनाव जांचा जा रहा है...';
 rs.innerText='रिकॉर्डिंग की जांच जारी है...';
 au.play();loop();au.onended=()=>stopMode();
 }
