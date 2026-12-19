@@ -49,7 +49,7 @@ input{display:none}
 <button class="act stop-btn" id="bStop" onclick="stopMode()">⏹️ जवाब पूरा हुआ — परिणाम देखें</button>
 <label class="lbl" for="fl">📁 पुरानी ऑडियो रिकॉर्डिंग जांचें</label>
 <input type="file" id="fl" accept="audio/*" onchange="up(event)">
-<a href="https://workers.dev" target="_blank" class="neshu-btn">✨ चैट, फोटो और वीडियो AI के लिए Neshu AI देखें →</a>
+<a href="https://blogspot.com" target="_blank" class="neshu-btn">✨ चैट, फोटो और वीडियो AI के लिए Neshu AI देखें →</a>
 <div class="note">⚠️ चेतावनी: यह केवल मनोरंजन और वॉयस स्ट्रेस विश्लेषण (Entertainment & Voice Stress Analysis) के लिए है, कोई मेडिकल या कानूनी सबूत नहीं है।</div>
 </div>
 
@@ -59,7 +59,7 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d'),micSwitch=document
 
 function releaseMic(){
 run=0;
-clearTimeout(baseTimer);
+clearInterval(baseTimer);
 cancelAnimationFrame(id);
 if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
 if(ac){ac.close().catch(()=>{});ac=null;}
@@ -72,7 +72,7 @@ if(run||micStream){
 releaseMic();
 bStop.style.display='none';bBase.style.display='block';
 if(basePitch>0)bTest.style.display='block';
-rs.innerText='माइक बंद कर दिया गया (अब वॉइस टाइपिंग कर सकते हैं)';
+rs.innerText='माइक बंद कर दिया गया';
 rs.style.color='#94a3b8';
 }else{
 startMode(basePitch>0?'test':'base');
@@ -87,12 +87,17 @@ micStream=await navigator.mediaDevices.getUserMedia({audio:true});
 initAudio(micStream,0);mode=m;run=1;jitterSum=0;pauses=0;silentFrames=0;speaking=0;lastPitch=0;
 micSwitch.innerText='🔴 माइक: ON';
 micSwitch.classList.add('mic-on');
-bBase.style.display='none';bTest.style.display='none';
+bBase.style.display='none';bTest.style.display='none';bStop.style.display='none';
 if(m==='base'){
 baseSamples=[];
-rs.innerText='सामान्य बात करें: "मेरा नाम ... है, आज मौसम अच्छा है"';
+let sec=4;
+rs.innerText='सामान्य बात करें ("मेरा नाम ... है") — '+sec+' सेकंड';
 rs.style.color='#38bdf8';
-baseTimer=setTimeout(()=>{if(run&&mode==='base')finishBase();},4500);
+baseTimer=setInterval(()=>{
+sec--;
+if(sec>0){rs.innerText='सामान्य बात करें ("मेरा नाम ... है") — '+sec+' सेकंड';}
+else{clearInterval(baseTimer);if(run&&mode==='base')finishBase();}
+},1000);
 }else{
 testScores=[];bStop.style.display='block';
 rs.innerText='सवाल पूछें और जवाब सुनें...';rs.style.color='#4ade80';
@@ -155,7 +160,7 @@ rs.innerText='आवाज साफ नहीं आई, थोड़ा पा
 }
 basePitch=baseSamples.reduce((a,b)=>a+b,0)/baseSamples.length;
 bsVal.innerText='सेट ('+Math.round(basePitch)+')';
-rs.innerText='✅ सामान्य आवाज सेट! (माइक मुक्त है)';
+rs.innerText='✅ सामान्य आवाज सेट! अब 2️⃣ बटन दबाकर सवाल पूछें';
 rs.style.color='#4ade80';
 bTest.style.display='block';bBase.style.display='block';
 bBase.innerText='🔄 बेसलाइन दोबारा सेट करें';
